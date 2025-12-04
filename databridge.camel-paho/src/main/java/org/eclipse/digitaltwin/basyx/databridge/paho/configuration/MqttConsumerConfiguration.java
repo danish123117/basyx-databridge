@@ -39,11 +39,21 @@ public class MqttConsumerConfiguration extends DataSourceConfiguration {
 	private static final String BROKER_URL_PREFIX = "tcp://";
 	private static final String USERNAME_PARAMETER = "userName";
 	private static final String PASSWORD_PARAMETER = "password";
-	
+		
 	private String topic;
 	private String clientId;
 	private BasicCredential credentials;
 	
+    private static boolean hasScheme(String url) {
+        if (url == null) {
+            return false;
+        }
+        String trimmed = url.trim().toLowerCase();
+        return trimmed.startsWith("tcp://")
+            || trimmed.startsWith("ws://")
+            || trimmed.startsWith("wss://");
+    }
+
 	public MqttConsumerConfiguration() {}
 	
 	public MqttConsumerConfiguration(String uniqueId, String serverUrl, int serverPort, String clientId, String topic, BasicCredential credentials) {
@@ -89,20 +99,27 @@ public class MqttConsumerConfiguration extends DataSourceConfiguration {
 		connectionUriBuilder.append(credentials.getPassword());
 	}
 
-	private String getMqttBrokerUrl(String serverUrl, int port) {
-		
-		StringBuilder mqttBrokerUrlBuilder = new StringBuilder();
-		mqttBrokerUrlBuilder.append(BROKER_URL_PARAM_NAME);
-		mqttBrokerUrlBuilder.append("=");
-		mqttBrokerUrlBuilder.append(BROKER_URL_PREFIX);
-		mqttBrokerUrlBuilder.append(serverUrl);
-		mqttBrokerUrlBuilder.append(":");
-		mqttBrokerUrlBuilder.append(port);
-		
-		addClientIdIfConfigured(mqttBrokerUrlBuilder);
-		
-		return mqttBrokerUrlBuilder.toString();
-	}
+   private String getMqttBrokerUrl(String serverUrl, int port) {
+
+        StringBuilder mqttBrokerUrlBuilder = new StringBuilder();
+        mqttBrokerUrlBuilder.append(BROKER_URL_PARAM_NAME);
+        mqttBrokerUrlBuilder.append("=");
+
+        if (hasScheme(serverUrl)) {
+            // NEW: serverUrl already contains full URI (e.g. wss://mqtt-host:9002)
+            mqttBrokerUrlBuilder.append(serverUrl);
+        } else {
+            // OLD behaviour: tcp://host:port  (backwards compatible)
+            mqttBrokerUrlBuilder.append(BROKER_URL_PREFIX);
+            mqttBrokerUrlBuilder.append(serverUrl);
+            mqttBrokerUrlBuilder.append(":");
+            mqttBrokerUrlBuilder.append(port);
+        }
+
+        addClientIdIfConfigured(mqttBrokerUrlBuilder);
+
+        return mqttBrokerUrlBuilder.toString();
+    }
 
 	private void addClientIdIfConfigured(StringBuilder mqttBrokerUrlBuilder) {
 		

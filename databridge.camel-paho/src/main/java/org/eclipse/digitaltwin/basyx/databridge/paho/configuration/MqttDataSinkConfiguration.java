@@ -33,104 +33,126 @@ import org.eclipse.digitaltwin.basyx.databridge.core.configuration.entity.DataSi
  *
  */
 public class MqttDataSinkConfiguration extends DataSinkConfiguration {
-		
-	private String serverUrl;
-	private int serverPort;
-	private String topic;
-	private String userName;
-	private String password;
-	private String clientId;
 
-	public MqttDataSinkConfiguration() {
-	}
+    private String serverUrl;
+    private int serverPort;
+    private String topic;
+    private String userName;
+    private String password;
+    private String clientId;
 
-	public MqttDataSinkConfiguration(String uniqueId, String serverUrl, int serverPort, String topic, String clientId,
-			String userName, String password) {
-		super(uniqueId);
-		setServerUrl(serverUrl);
-		setServerPort(serverPort);
-		setTopic(topic);
-		setClientId(clientId);
-		setUserName(userName);
-		setPassword(password);
-	}
+    public MqttDataSinkConfiguration() {
+    }
 
-	public String getTopic() {
-		return topic;
-	}
+    public MqttDataSinkConfiguration(String uniqueId, String serverUrl, int serverPort, String topic, String clientId,
+                                     String userName, String password) {
+        super(uniqueId);
+        setServerUrl(serverUrl);
+        setServerPort(serverPort);
+        setTopic(topic);
+        setClientId(clientId);
+        setUserName(userName);
+        setPassword(password);
+    }
 
-	public void setTopic(String topic) {
-		this.topic = topic;
-	}
+    public String getTopic() {
+        return topic;
+    }
 
-	public String getUserName() {
-		return userName;
-	}
+    public void setTopic(String topic) {
+        this.topic = topic;
+    }
 
-	public void setUserName(String userName) {
-		this.userName = userName;
-	}
+    public String getUserName() {
+        return userName;
+    }
 
-	public String getPassword() {
-		return password;
-	}
+    public void setUserName(String userName) {
+        this.userName = userName;
+    }
 
-	public void setPassword(String password) {
-		this.password = password;
-	}
+    public String getPassword() {
+        return password;
+    }
 
-	public String getServerUrl() {
-		return serverUrl;
-	}
+    public void setPassword(String password) {
+        this.password = password;
+    }
 
-	public void setServerUrl(String serverUrl) {
-		this.serverUrl = serverUrl;
-	}
+    public String getServerUrl() {
+        return serverUrl;
+    }
 
-	public int getServerPort() {
-		return serverPort;
-	}
+    public void setServerUrl(String serverUrl) {
+        this.serverUrl = serverUrl;
+    }
 
-	public void setServerPort(int serverPort) {
-		this.serverPort = serverPort;
-	}
+    public int getServerPort() {
+        return serverPort;
+    }
 
-	public String getClientId() {
-		return clientId;
-	}
+    public void setServerPort(int serverPort) {
+        this.serverPort = serverPort;
+    }
 
-	public void setClientId(String clientId) {
-		this.clientId = clientId;
-	}
-	
-	private String buildOptions() {
-		
-		StringBuilder options = new StringBuilder();
-		options.append("?brokerUrl=tcp://");
-		options.append(getServerUrl());
-		options.append(":");
-		options.append(Integer.toString(getServerPort()));
-		options.append("&clientId=");
-		options.append(getClientId());
-		
-		if (!getUserName().isBlank()) {
-			options.append("&userName=");
-			options.append(getUserName());
-			options.append("&password=");
-			options.append(getPassword());
-		}
-		return options.toString();
-	}
+    public String getClientId() {
+        return clientId;
+    }
 
-	@Override
-	public String getConnectionURI() {
-		
-		StringBuilder connUri = new StringBuilder();
-		connUri.append("paho:");
-		connUri.append(getTopic());
-		connUri.append(buildOptions());
-		connUri.append(getServerPort());
-		
-		return connUri.toString();
-	}
+    public void setClientId(String clientId) {
+        this.clientId = clientId;
+    }
+
+    // ---- NEW helper: detect if full URI already has a scheme ----
+    private static boolean hasScheme(String url) {
+        if (url == null) {
+            return false;
+        }
+        String trimmed = url.trim().toLowerCase();
+        return trimmed.startsWith("tcp://")
+            || trimmed.startsWith("ws://")
+            || trimmed.startsWith("wss://");
+    }
+
+    // ---- UPDATED: buildOptions() now supports ws/wss and is backwards compatible ----
+    private String buildOptions() {
+
+        StringBuilder options = new StringBuilder();
+        options.append("?brokerUrl=");
+
+        String url = getServerUrl();
+
+        if (hasScheme(url)) {
+            // serverUrl already contains a full URI, e.g. wss://mqtt-host:9002
+            options.append(url);
+        } else {
+            // old behaviour: tcp://host:port
+            options.append("tcp://");
+            options.append(url);
+            options.append(":");
+            options.append(getServerPort());
+        }
+
+        options.append("&clientId=");
+        options.append(getClientId());
+
+        if (getUserName() != null && !getUserName().isBlank()) {
+            options.append("&userName=");
+            options.append(getUserName());
+            options.append("&password=");
+            options.append(getPassword());
+        }
+        return options.toString();
+    }
+
+    @Override
+    public String getConnectionURI() {
+
+        StringBuilder connUri = new StringBuilder();
+        connUri.append("paho:");
+        connUri.append(getTopic());
+        connUri.append(buildOptions());
+ 
+        return connUri.toString();
+    }
 }
